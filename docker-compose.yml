@@ -1,0 +1,43 @@
+# Three containers. Read the environment blocks carefully — that's the demo:
+# only token-service gets a credential. The agents get a URL and a model name.
+services:
+  token-service:
+    build: ./token-service
+    environment:
+      EGRESS_BASE_URL: ${EGRESS_BASE_URL:-https://egress.proactive.io}
+      EGRESS_TENANT_ID: ${EGRESS_TENANT_ID:?set in .env}
+      # exchange mode (default): the master key, held ONLY here.
+      EGRESS_MASTER_KEY: ${EGRESS_MASTER_KEY:-}
+      # local mode: sign tokens yourself instead (see README).
+      TOKEN_MODE: ${TOKEN_MODE:-exchange}
+      EGRESS_SIGNING_KID: ${EGRESS_SIGNING_KID:-}
+      EGRESS_PRIVATE_KEY_FILE: ${EGRESS_PRIVATE_KEY_FILE:-}
+    volumes:
+      # only used in TOKEN_MODE=local; harmless otherwise
+      - ${EGRESS_PRIVATE_KEY_DIR:-./keys}:/keys:ro
+    ports:
+      - "8000:8000"
+
+  openai-agent:
+    build: ./agents/openai
+    depends_on: [token-service]
+    environment:
+      # No keys. That's the point.
+      EGRESS_BASE_URL: ${EGRESS_BASE_URL:-https://egress.proactive.io}
+      TOKEN_SERVICE_URL: http://token-service:8000
+      OPENAI_AGENT_MODEL: ${OPENAI_AGENT_MODEL:-gpt-5.4-mini}
+      EGRESS_PROVIDER: ${EGRESS_PROVIDER:-}
+    ports:
+      - "8001:8000"
+
+  claude-code-agent:
+    build: ./agents/claude-code
+    depends_on: [token-service]
+    environment:
+      # No keys here either.
+      EGRESS_BASE_URL: ${EGRESS_BASE_URL:-https://egress.proactive.io}
+      TOKEN_SERVICE_URL: http://token-service:8000
+      CLAUDE_AGENT_MODEL: ${CLAUDE_AGENT_MODEL:-claude-sonnet-4-6}
+      CLAUDE_SMALL_FAST_MODEL: ${CLAUDE_SMALL_FAST_MODEL:-}
+    ports:
+      - "8002:8000"
