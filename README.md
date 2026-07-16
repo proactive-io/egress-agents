@@ -151,6 +151,18 @@ All knobs live in `.env` (see `.env.example`):
   A fully compromised agent container can spend your budget until you revoke
   it — and that's all it can do. Budgets are per-tenant, per-day.
 
+## Beyond LLM calls: user OAuth connections
+
+The same wall handles your users' OAuth accounts: search the provider
+catalog (`GET /v1/oauth/catalog?q=hubspot` — 200+ providers), register your
+OAuth client for one (`PUT /v1/tenant/oauth-apps/{provider}` with the master
+key), then start connects for your users
+(`POST /v1/oauth/connect/{provider}/start` → send them to the returned
+`authorize_url`). Egress runs the callback, stores and refreshes the tokens,
+and injects the live access token into your agents' calls — no token ever
+enters your runtime. See the
+[developer guide](https://proactive.io/egress/docs/#oauth) for the full flow.
+
 ---
 
 Built against the Proactive Egress early-access API. Docs:
